@@ -14,7 +14,7 @@
  */
 class ZenxDisplayLogsManager
 {
-    public const VERSION = 'v1.0.2';
+    public const VERSION = 'v1.0.3';
     /** Max bytes read from the tail of one log for viewing. */
     public const MAX_VIEW_BYTES = 5242880;   // 5 MB
     /** Max bytes streamed for a (redacted) download. */

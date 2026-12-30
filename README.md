@@ -1,6 +1,6 @@
 # zenX Display Logs
 
-Admin log viewer for Zen Cart 2.2.2 / 2.2.3. Encapsulated plugin, no core edits.
+Admin log viewer for Zen Cart 2.0.0–2.2.3. Encapsulated plugin, no core edits.
 Original zenX code.
 
 ## What it does
@@ -48,6 +48,6 @@ Tools > zenX Display Logs. It can coexist with other log viewers.
 
 GPL-2.0. Original zenX code.
 
-## v1.0.2 (2026-12-21)
+## v1.0.3 (2026-12-21)
 
 admin layout cleanup — instant log search on list and viewer, zenX dark-mode readable entries/cards. Layout only — no settings, data or behavior changes.

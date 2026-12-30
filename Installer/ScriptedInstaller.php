@@ -10,9 +10,75 @@ use Zencart\PluginSupport\ScriptedInstaller as ScriptedInstallBase;
  */
 class ScriptedInstaller extends ScriptedInstallBase
 {
+    /** ScriptedInstallHelpers arrived in Zen Cart 2.0.1, and
+     *  addConfigurationGroup changed signature in 2.1.0:
+     *  2.0.0 has neither helper (direct table writes below),
+     *  2.0.1 is addConfigurationGroup(string $title, array $properties),
+     *  2.1.0+ is addConfigurationGroup(array $properties).
+     *  Existing group (by title) is reused on every version so
+     *  upgrades never create duplicate groups. */
+    private function zenxAddConfigurationGroup(array $properties): int
+    {
+        global $db;
+        $title = (string)($properties['configuration_group_title'] ?? '');
+        $existing = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
+            . " WHERE configuration_group_title = '" . $db->prepare_input($title) . "' LIMIT 1");
+        if (!$existing->EOF) {
+            return (int)$existing->fields['configuration_group_id'];
+        }
+        if (empty($properties['sort_order'])) {
+            // Zen Cart 2.0.1's addConfigurationGroup() fatals (double
+            // WHERE) when sort_order is empty, so always pass one:
+            // the next group id, matching what core would set.
+            $max = $db->Execute("SELECT MAX(configuration_group_id) AS m FROM " . TABLE_CONFIGURATION_GROUP);
+            $properties['sort_order'] = (int)($max->fields['m'] ?? 0) + 1;
+        }
+        if (method_exists($this, 'addConfigurationGroup')) {
+            $ref = new ReflectionMethod($this, 'addConfigurationGroup');
+            if ($ref->getNumberOfParameters() >= 2) {
+                return (int)$this->addConfigurationGroup($title, $properties);
+            }
+            return (int)$this->addConfigurationGroup($properties);
+        }
+        $data = [];
+        foreach (['configuration_group_title', 'configuration_group_description',
+                  'sort_order', 'visible'] as $field) {
+            if (isset($properties[$field])) $data[$field] = $properties[$field];
+        }
+        zen_db_perform(TABLE_CONFIGURATION_GROUP, $data);
+        $groupId = (int)$db->insert_ID();
+        if (empty($properties['sort_order'])) {
+            $db->Execute("UPDATE " . TABLE_CONFIGURATION_GROUP
+                . " SET sort_order = " . $groupId
+                . " WHERE configuration_group_id = " . $groupId);
+        }
+        return $groupId;
+    }
+
+    /** addConfigurationKey arrived in Zen Cart 2.0.1; on 2.0.0 do
+     *  the same work directly (insert only when missing). */
+    private function zenxAddConfigurationKey(string $key, array $properties): void
+    {
+        if (method_exists($this, 'addConfigurationKey')) {
+            $this->addConfigurationKey($key, $properties);
+            return;
+        }
+        global $db;
+        $exists = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION
+            . " WHERE configuration_key = '" . $db->prepare_input($key) . "' LIMIT 1");
+        if (!$exists->EOF) return;
+        $data = ['configuration_key' => $key, 'date_added' => 'now()'];
+        foreach (['configuration_title', 'configuration_value', 'configuration_description',
+                  'configuration_group_id', 'sort_order', 'use_function', 'set_function',
+                  'val_function'] as $field) {
+            if (isset($properties[$field])) $data[$field] = $properties[$field];
+        }
+        zen_db_perform(TABLE_CONFIGURATION, $data);
+    }
+
     private function installSettings(): void
     {
-        $groupId = $this->addConfigurationGroup([
+        $groupId = $this->zenxAddConfigurationGroup([
             'configuration_group_title' => 'zenX Display Logs',
             'configuration_group_description' => 'Admin log viewer for the store logs folder',
             'visible' => 1,
@@ -38,7 +104,7 @@ class ScriptedInstaller extends ScriptedInstallBase
                 'sort_order' => $sort++,
             ];
             if ($setFunction !== null) $properties['set_function'] = $setFunction;
-            $this->addConfigurationKey($key, $properties);
+            $this->zenxAddConfigurationKey($key, $properties);
         }
     }
 
