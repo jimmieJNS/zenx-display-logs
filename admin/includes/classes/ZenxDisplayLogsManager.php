@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Display Logs — log folder reader.
  * Original zenX code. Admin-only; reads files inside the store logs
@@ -14,7 +15,7 @@
  */
 class ZenxDisplayLogsManager
 {
-    public const VERSION = 'v1.0.3';
+    public const VERSION = 'v1.0.4';
     /** Max bytes read from the tail of one log for viewing. */
     public const MAX_VIEW_BYTES = 5242880;   // 5 MB
     /** Max bytes streamed for a (redacted) download. */

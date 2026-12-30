@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && !is_file('includes/application_top.php')) { die('Illegal Access'); }
 /**
  * zenX Display Logs — admin (Tools > zenX Display Logs).
  * List, view (search / severity filter / pagination / highlighting),
